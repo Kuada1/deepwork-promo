@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEEPWORK — 作业看板 / 30s Promo</title>
+<style>
+:root{
+  --paper:#F2F0EA; --ink:#0B0B0B; --red:#E1251B; --gray:#6F6C65;
+  --line:rgba(11,11,11,0.25); --card:#FFFFFF; --tint:rgba(11,11,11,0.05);
+}
+#stage.dark{
+  --paper:#0D0D0D; --ink:#F2F0EA; --gray:#8B867B;
+  --line:rgba(242,240,234,0.28); --card:#161616; --tint:rgba(242,240,234,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:#000;overflow:hidden;}
+body{display:flex;align-items:center;justify-content:center;
+  font-family:"Helvetica Neue",Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;}
+#stage{position:relative;flex:none;overflow:hidden;background:var(--paper);color:var(--ink);
+  transition:background-color .38s linear,color .38s linear;}
+.shot{position:absolute;left:0;top:0;width:100%;height:100%;display:none;}
+.shot.on{display:block;}
+.abs{position:absolute;}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;}
+#hud{position:absolute;left:0;top:0;width:100%;height:100%;z-index:60;pointer-events:none;}
+#hud .hair{position:absolute;background:var(--line);}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+(function(){
+"use strict";
+var params = new URLSearchParams(location.search);
+var format = (params.get("format")==="horizontal") ? "horizontal" : "vertical";
+var LS = (format==="horizontal");
+var S = LS ? {W:1920,H:1080} : {W:1080,H:1920};
+var W = S.W, H = S.H;
+var M = LS ? 140 : 96;
+var DUR = 30;
+var FPS = 30;
+var still = params.has("t") || params.has("still");
+
+var stage = document.getElementById("stage");
+stage.style.width = W+"px";
+stage.style.height = H+"px";
+
+/* ---------- easing ---------- */
+function clamp(x,a,b){ if(a===undefined)a=0; if(b===undefined)b=1; return x<a?a:(x>b?b:x); }
+function ip(t,a,b){ return clamp((t-a)/(b-a)); }
+function outExpo(x){ return x>=1?1:1-Math.pow(2,-10*x); }
+function outCubic(x){ return 1-Math.pow(1-x,3); }
+function outQuint(x){ return 1-Math.pow(1-x,5); }
+function inOut(x){ return x<0.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+function lerp(a,b,x){ return a+(b-a)*x; }
+function rev(t,start,dur,ease){ ease=ease||outCubic; return ease(ip(t,start,start+dur)); }
+function two(n){ n=Math.round(n); return n<10 ? ("0"+n) : (""+n); }
+
+/* ---------- dom helpers ---------- */
+function mk(parent, cls, st, text){
+  var d=document.createElement("div");
+  if(cls) d.className=cls;
+  if(st){
+    var UNITLESS={opacity:1,zIndex:1,lineHeight:1,fontWeight:1,flexGrow:1,flexShrink:1,order:1,fontStyle:1};
+    for(var k in st){
+      if(st[k]===undefined) continue;
+      if(typeof st[k]==="number"){ d.style[k]= UNITLESS[k] ? String(st[k]) : (st[k]+"px"); }
+      else d.style[k]=st[k];
+    }
+  }
+  if(text!==undefined && text!==null) d.textContent=text;
+  parent.appendChild(d); return d;
+}
+function line(parent, st){ st.background="var(--line)"; return mk(parent,"abs",st); }
+function mulberry(seed){
+  return function(){
+    seed|=0; seed=seed+0x6D2B79F5|0;
+    var t=Math.imul(seed^seed>>>15,1|seed);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+/* =========================================================
+   SHOT 1 — 开场
+   ========================================================= */
+function build1(){
+  var root=mk(stage,"shot");
+  var grid=mk(root,"abs",{left:0,top:0,width:"100%",height:"100%",transformOrigin:"50% 50%"});
+  var i;
+  for(i=0;i<=18;i++) mk(grid,"abs",{left:(i*60)+"px",top:0,width:"1px",height:"100%",background:"var(--ink)",opacity:0.10});
+  for(i=0;i<=32;i++) mk(grid,"abs",{top:(i*60)+"px",left:0,height:"1px",width:"100%",background:"var(--ink)",opacity:0.10});
+
+  var dwTop = LS?330:648;
+  var dwrap=mk(root,"abs",{left:0,top:dwTop+"px",width:"100%",textAlign:"center",
+    fontSize:(LS?"34px":"34px"),fontWeight:700,letterSpacing:"12px",color:"var(--red)"});
+  var letters=[]; var word="DEEPWORK";
+  for(var li=0;li<word.length;li++){
+    var sp=mk(dwrap,"",{display:"inline-block",position:"relative"},word.charAt(li));
+    letters.push(sp);
+  }
+  // reset to inline flow
+  dwrap.style.fontSize = (LS?"34px":"34px");
+
+  var ruleTop = LS?470:790;
+  var rule=mk(root,"abs",{left:M+"px",top:ruleTop+"px",height:(LS?"14px":"16px"),width:"0px",background:"var(--ink)"});
+  var titleTop = LS?520:852;
+  var title=mk(root,"abs",{left:0,top:titleTop+"px",width:"100%",textAlign:"center",
+    fontSize:(LS?"250px":"210px"),fontWeight:900,letterSpacing:(LS?"-12px":"-10px"),lineHeight:0.9,opacity:0});
+  title.textContent="作业看板";
+
+  return function(t){
+    var g=outCubic(ip(t,0.05,0.95));
+    grid.style.opacity=g; grid.style.transform="scale("+(0.18+0.82*g)+")";
+    var rw=outExpo(ip(t,0.90,1.70));
+    rule.style.width=(rw*(W-2*M))+"px";
+    for(var k=0;k<letters.length;k++){
+      var p=rev(t,2.00+k*0.11,0.24);
+      letters[k].style.opacity=p;
+      letters[k].style.transform="translateY("+(-36*(1-p))+"px)";
+    }
+    var tp=outExpo(ip(t,2.60,2.95));
+    title.style.opacity=tp;
+    title.style.transform="translateY("+(90*(1-tp))+"px)";
+  };
+}
+
+/* =========================================================
+   SHOT 2 — 痛点
+   ========================================================= */
+function build2(){
+  var root=mk(stage,"shot");
+  var tx = M;
+  var t1=mk(root,"abs",{left:tx+"px",top:(LS?250:300)+"px",fontSize:(LS?"58px":"54px"),
+    fontWeight:900,letterSpacing:"-1px",lineHeight:1.04,opacity:0}, "作业散落在三个 App 里？");
+  var t2=mk(root,"abs",{left:tx+"px",top:(LS?340:378)+"px",fontSize:(LS?"58px":"54px"),
+    fontWeight:900,letterSpacing:"-1px",lineHeight:1.04,opacity:0}, "截止时间总在错过");
+
+  var rng=mulberry(9731);
+  var cardW=LS?240:232, cardH=LS?150:150;
+  var cards=[];
+  var nCards=LS?10:11;
+  var areaTop = LS?470:540;
+  var areaBot = LS?980:1740;
+  var areaL = LS? (M+980) : M;   // landscape: cards on right
+  var areaR = LS? (W-M) : (W-M);
+  for(var i=0;i<nCards;i++){
+    var x = areaL + rng()*(areaR-areaL-cardW);
+    var y = areaTop + rng()*(areaBot-areaTop-cardH);
+    var rot=(rng()*2-1)*7;
+    var base = 40+Math.floor(rng()*880);
+    var card=mk(root,"abs",{left:x+"px",top:y+"px",width:cardW+"px",height:cardH+"px",
+      background:"var(--card)",border:"2px solid var(--ink)",opacity:0,overflow:"hidden"});
+    mk(card,"abs",{left:0,top:0,width:"100%",height:"4px",background:"var(--ink)"});
+    mk(card,"abs",{left:14,top:28,width:(cardW*0.62)+"px",height:"2px",background:"var(--line)"});
+    mk(card,"abs",{left:14,top:40,width:(cardW*0.44)+"px",height:"2px",background:"var(--line)"});
+    mk(card,"abs",{right:12,top:20,fontSize:"13px",letterSpacing:"2px",color:"var(--gray)"},"DDL");
+    var cd=mk(card,"abs",{left:14,bottom:10,fontSize:(LS?"32px":"34px"),fontWeight:900,color:"var(--red)"}, "00:00");
+    cd.className="abs num";
+    cards.push({el:card,x:x,y:y,rot:rot,base:base,cd:cd});
+  }
+
+  var bar=mk(root,"abs",{left:0,top:0,height:"26px",width:"100%",background:"var(--ink)",opacity:0});
+
+  return function(t){
+    t1.style.opacity=rev(t,5.08,0.30); t1.style.transform="translateX("+(-40*(1-rev(t,5.08,0.30)))+"px)";
+    t2.style.opacity=rev(t,5.42,0.30); t2.style.transform="translateX("+(-40*(1-rev(t,5.42,0.30)))+"px)";
+    var barY=-40, sweeping=false;
+    if(t>=7.60 && t<=8.20){ sweeping=true; barY=lerp(470,1830,outCubic(ip(t,7.60,8.20))); bar.style.opacity=1; bar.style.top=(barY-13)+"px"; }
+    else { bar.style.opacity=0; }
+    for(var i=0;i<cards.length;i++){
+      var c=cards[i];
+      var ap=rev(t,5.05+i*0.10,0.30);
+      var oy=-60*(1-ap);
+      var jx=Math.sin(t*6.2+i*1.3)*2.0;
+      var jr=c.rot+Math.sin(t*5.1+i)*0.7;
+      c.el.style.opacity = ap;
+      c.el.style.transform="translate("+jx+"px,"+(oy+Math.sin(t*7+i)*1.4)+"px) rotate("+jr+"deg)";
+      var vis = 1;
+      if(sweeping && barY > (c.y+cardH*0.45)) vis=0;
+      if(vis===0) c.el.style.opacity=0;
+      var v=(Math.floor(t*13 + c.base)+i*37)%900;
+      c.cd.textContent=two(Math.floor(v/60))+":"+two(v%60);
+    }
+  };
+}
+
+/* =========================================================
+   SHOT 3 — 作业看板
+   ========================================================= */
+function build3(){
+  var root=mk(stage,"shot");
+  var pTop=LS?250:400, pH=LS?640:1060, P=44;
+  var pLeft=M, pW=W-2*M;
+  var panel=mk(root,"abs",{left:pLeft+"px",top:pTop+"px",width:pW+"px",height:pH+"px",
+    background:"var(--card)",border:"2px solid var(--ink)",opacity:0});
+  mk(panel,"abs",{left:P+"px",top:"34px",fontSize:(LS?"40px":"42px"),fontWeight:900,letterSpacing:"-1px"},"作业看板");
+  mk(panel,"abs",{right:P+"px",top:"46px",fontSize:"15px",letterSpacing:"3px",color:"var(--gray)"},"作业总览 / 4 项");
+
+  var innerW=pW-2*P;
+  var targets=[4,2,0,5];
+  var labels=["进行中","待提交","今日截止","近 14 天已截止"];
+  var colors=["var(--red)","var(--ink)","var(--ink)","var(--ink)"];
+  var gridTop=LS?150:150;
+  var cellW, rowH, nCol;
+  if(LS){ nCol=4; cellW=innerW/4; rowH=300; } else { nCol=2; cellW=innerW/2; rowH=300; }
+  var cells=[];
+  for(var i=0;i<4;i++){
+    var col=i%nCol, row=Math.floor(i/nCol);
+    var cx=P+col*cellW, cy=gridTop+row*rowH;
+    var cell=mk(panel,"abs",{left:cx+"px",top:cy+"px",width:cellW+"px",height:rowH+"px"});
+    mk(cell,"abs",{left:"2px",top:"6px",fontSize:"16px",letterSpacing:"3px",color:"var(--gray)"},labels[i]);
+    var barEl=mk(cell,"abs",{left:"2px",top:"56px",width:"9px",height:(LS?"96px":"132px"),background:"var(--red)",transformOrigin:"50% 100%",transform:"scaleY(0)"});
+    var numEl=mk(cell,"abs",{left:"26px",top:"30px",fontSize:(LS?"118px":"150px"),fontWeight:900,letterSpacing:(LS?"-4px":"-6px"),lineHeight:0.9,color:colors[i]},"00");
+    numEl.className="abs num";
+    cells.push({num:numEl,bar:barEl,target:targets[i]});
+  }
+  // hairlines
+  if(!LS){
+    line(panel,{left:(P+cellW)+"px",top:gridTop+"px",width:"2px",height:(rowH*2)+"px"});
+    line(panel,{left:P+"px",top:(gridTop+rowH)+"px",width:innerW+"px",height:"2px"});
+  } else {
+    for(var q=1;q<4;q++) line(panel,{left:(P+cellW*q)+"px",top:gridTop+"px",width:"2px",height:rowH+"px"});
+  }
+
+  // tags
+  var tagsTop=LS?520:812;
+  var tagList=["全部课程","高等数学","大学英语","线性代数","大学物理"];
+  var tagRow=mk(panel,"abs",{left:(P)+"px",top:tagsTop+"px",display:"flex",alignItems:"center",gap:"14px"});
+  var tags=[];
+  for(var ti=0;ti<tagList.length;ti++){
+    var active=(ti===0);
+    var tag=mk(tagRow,"abs",{position:"relative",height:"52px",padding:"0 20px",
+      display:"flex",alignItems:"center",fontSize:"20px",letterSpacing:"1px",
+      border:"2px solid var(--ink)",background: active?"var(--ink)":"transparent",
+      color: active?"var(--paper)":"var(--ink)",opacity:0,whiteSpace:"nowrap"},tagList[ti]);
+    tags.push(tag);
+  }
+  mk(panel,"abs",{left:P+"px",top:(tagsTop+(LS?70:150))+"px",fontSize:"14px",letterSpacing:"2px",color:"var(--gray)"},"数据每 10 分钟自动同步 · 支持多账号隔离");
+
+  var countStart=[10.55,11.00,11.45,11.90];
+  var tagStart=13.05;
+
+  return function(t){
+    var sp=outExpo(ip(t,10.02,10.45));
+    panel.style.opacity=sp; panel.style.transform="scale("+(0.84+0.16*sp)+")";
+    for(var i=0;i<4;i++){
+      var c=cells[i]; var st=countStart[i]; var d=0.50;
+      var p=outExpo(ip(t,st,st+d));
+      var val=c.target*p;
+      c.num.textContent=two(t<t?Math.round(val):c.target);
+      var land=ip(t,st+d,st+d+0.18);
+      c.bar.style.transform="scaleY("+(Math.sin(Math.PI*land))+")";
+    }
+    for(var k=0;k<tags.length;k++){
+      var pp=rev(t,tagStart+k*0.14,0.34);
+      tags[k].style.opacity=pp;
+      tags[k].style.transform="translateX("+(70*(1-pp))+"px)";
+    }
+  };
+}
+
+/* =========================================================
+   SHOT 4 — 课表
+   ========================================================= */
+function build4(){
+  var root=mk(stage,"shot");
+  mk(root,"abs",{left:M+"px",top:(LS?110:196)+"px",fontSize:"38px",fontWeight:900,letterSpacing:"-1px"},"自动定位本周");
+  var badge=mk(root,"abs",{right:M+"px",top:(LS?116:202)+"px",background:"var(--red)",color:"#fff",
+    fontSize:"20px",fontWeight:700,letterSpacing:"1px",padding:"10px 18px",opacity:0},"● 下一节课");
+  var week=mk(root,"abs",{left:M+"px",top:(LS?168:252)+"px",fontSize:"16px",letterSpacing:"3px",color:"var(--gray)"},"‹   第 12 周   ›");
+
+  var pTop=LS?200:300, pH=LS?800:1270, pLeft=M, pW=W-2*M;
+  var panel=mk(root,"abs",{left:pLeft+"px",top:pTop+"px",width:pW+"px",height:pH+"px",opacity:0});
+  var headH=LS?78:92, dateH=LS?52:58;
+  var gridTop=headH+dateH;
+  var rows=LS?5:7, cols=7;
+  var rowH=(pH-gridTop)/rows, colW=pW/cols;
+  var band=mk(panel,"abs",{left:0,top:"0px",width:pW+"px",height:headH+"px",background:"var(--ink)"});
+  var wd=["一","二","三","四","五","六","日"];
+  for(var c=0;c<cols;c++){
+    mk(band,"abs",{left:(c*colW)+"px",top:0,width:colW+"px",height:headH+"px",display:"flex",
+      alignItems:"center",justifyContent:"center",color:"var(--paper)",fontSize:"26px",fontWeight:700},wd[c]);
+    mk(panel,"abs",{left:(c*colW)+"px",top:(headH)+"px",width:colW+"px",height:dateH+"px",display:"flex",
+      alignItems:"center",justifyContent:"center",fontSize:"20px",letterSpacing:"1px",color:"var(--gray)"},String(24+c));
+  }
+  // tint overlays (column light up)
+  var tints=[];
+  for(var c2=0;c2<cols;c2++){
+    var tint=mk(panel,"abs",{left:(c2*colW)+"px",top:gridTop+"px",width:colW+"px",height:(pH-gridTop)+"px",background:"var(--tint)",opacity:0});
+    tints.push(tint);
+  }
+  // grid lines
+  for(var c3=1;c3<cols;c3++) line(panel,{left:(c3*colW)+"px",top:gridTop+"px",width:"2px",height:(pH-gridTop)+"px"});
+  for(var r3=0;r3<=rows;r3++) line(panel,{left:0,top:(gridTop+r3*rowH)+"px",width:pW+"px",height:"2px"});
+  line(panel,{left:0,top:headH+"px",width:"2px",height:(pH-headH)+"px"});
+  line(panel,{left:(pW-2)+"px",top:headH+"px",width:"2px",height:(pH-headH)+"px"});
+  line(panel,{left:0,top:(pH-2)+"px",width:pW+"px",height:"2px"});
+
+  var courses=[
+    {c:0,r:0,s:2,label:"数学"},{c:1,r:1,s:2,label:"英语"},{c:2,r:0,s:1,label:"物理"},
+    {c:3,r:2,s:2,label:"编程"},{c:4,r:1,s:1,label:"自习"},{c:5,r:0,s:2,label:"实验"},
+    {c:6,r:3,s:1,label:"数学"},{c:2,r:3,s:2,label:"英语"},{c:4,r:4,s:2,label:"物理"}
+  ];
+  var blocks=[];
+  for(var bi=0;bi<courses.length;bi++){
+    var co=courses[bi];
+    if(co.r+co.s>rows) { co.s=Math.max(1,rows-co.r); }
+    var bx=co.c*colW+4, by=gridTop+co.r*rowH+4, bw=colW-8, bh=co.s*rowH-8;
+    var blk=mk(panel,"abs",{left:bx+"px",top:by+"px",width:bw+"px",height:bh+"px",
+      background:"var(--card)",border:"2px solid var(--ink)",opacity:0});
+    mk(blk,"abs",{left:0,top:0,width:"6px",height:"100%",background:"var(--red)"});
+    mk(blk,"abs",{left:"14px",top:"10px",fontSize:"16px",fontWeight:700,letterSpacing:"1px",color:"var(--ink)"},co.label);
+    blocks.push({el:blk, label:blk.children[1], red:true});
+  }
+  var flashIdx = 3;
+  var flashBadgeTarget = blocks[flashIdx];
+
+  return function(t){
+    panel.style.opacity=rev(t,15.02,0.22);
+    var drop=outExpo(ip(t,15.10,15.55));
+    band.style.transform="translateY("+((-headH)*(1-drop))+"px)";
+    for(var c=0;c<tints.length;c++){ tints[c].style.opacity=rev(t,15.50+c*0.08,0.26)*1.0; }
+    for(var b=0;b<blocks.length;b++){
+      var p=outExpo(ip(t,16.35+b*0.12,16.35+b*0.12+0.30));
+      blocks[b].el.style.opacity=p;
+      blocks[b].el.style.transform="scale("+(0.82+0.18*p)+")";
+    }
+    // flash
+    var on = (t>=18.0) && (((t-18.0)%1.0)<0.42);
+    var fb=blocks[flashIdx];
+    if(t>=18.0){
+      fb.el.style.background = on ? "var(--red)" : "var(--card)";
+      fb.label.style.color = on ? "#fff" : "var(--ink)";
+    }
+    badge.style.opacity=rev(t,18.0,0.25);
+  };
+}
+
+/* =========================================================
+   SHOT 5 — 登录与缓存
+   ========================================================= */
+function build5(){
+  var root=mk(stage,"shot");
+  var pw=LS?440:600, ph=LS?740:1060;
+  var pLeft=LS ? M : (W-pw)/2;
+  var pTop=LS?150:352;
+  var phone=mk(root,"abs",{left:pLeft+"px",top:pTop+"px",width:pw+"px",height:ph+"px",
+    border:"3px solid var(--ink)",background:"transparent",opacity:0});
+
+  var qrGroup=mk(phone,"abs",{left:0,top:0,width:"100%",height:"100%"});
+  var qrSize=LS?200:280;
+  var qx=(pw-qrSize)/2, qy=LS?70:120;
+  var qr=mk(qrGroup,"abs",{left:qx+"px",top:qy+"px",width:qrSize+"px",height:qrSize+"px"});
+  // stylized modules (not a real/scannable code)
+  var rng=mulberry(4211); var cellsN=11; var step=qrSize/cellsN;
+  for(var gy=0;gy<cellsN;gy++) for(var gx=0;gx<cellsN;gx++){
+    var filled = rng()>0.52;
+    // leave finder-ish blocks deterministic
+    if((gx<3&&gy<3)||(gx>cellsN-4&&gy<3)||(gx<3&&gy>cellsN-4)) filled = !(gx===1&&gy===1);
+    if(filled) mk(qr,"abs",{left:(gx*step+1)+"px",top:(gy*step+1)+"px",width:(step-2)+"px",height:(step-2)+"px",background:"var(--ink)"});
+  }
+  // red corner brackets
+  (function(){
+    var a=38,w=6,q=qrSize;
+    function hh(x,y){ mk(qr,"abs",{left:x+"px",top:y+"px",width:a+"px",height:w+"px",background:"var(--red)"}); }
+    function vv(x,y){ mk(qr,"abs",{left:x+"px",top:y+"px",width:w+"px",height:a+"px",background:"var(--red)"}); }
+    hh(0,0); vv(0,0);
+    hh(q-a,0); vv(q-w,0);
+    hh(0,q-w); vv(0,q-a);
+    hh(q-a,q-w); vv(q-w,q-a);
+  })();
+  var scan=mk(qr,"abs",{left:"0px",top:"0px",width:qrSize+"px",height:"4px",background:"var(--red)",opacity:0});
+  mk(qrGroup,"abs",{left:0,top:(qy+qrSize+56)+"px",width:"100%",textAlign:"center",fontSize:"24px",fontWeight:700,letterSpacing:"2px"},"扫码登录学习平台");
+  mk(qrGroup,"abs",{left:0,top:(qy+qrSize+96)+"px",width:"100%",textAlign:"center",fontSize:"15px",letterSpacing:"2px",color:"var(--gray)"},"登录后自动同步作业数据");
+  mk(qrGroup,"abs",{left:0,top:"24px",width:"100%",textAlign:"center",fontSize:"16px",letterSpacing:"4px",color:"var(--gray)"},"学习平台 · 扫码");
+
+  // cache group (mini timetable inside phone)
+  var cacheGroup=mk(phone,"abs",{left:0,top:0,width:"100%",height:"100%",display:"none"});
+  mk(cacheGroup,"abs",{left:0,top:"24px",width:"100%",textAlign:"center",fontSize:"16px",letterSpacing:"4px",color:"var(--gray)"},"教务系统 · 课表");
+  var mtTop=LS?90:130, mtH=LS?360:520, mtL=30, mtW=pw-60;
+  var mt=mk(cacheGroup,"abs",{left:mtL+"px",top:mtTop+"px",width:mtW+"px",height:mtH+"px",border:"2px solid var(--ink)"});
+  var mcols=5, mrows=6; var mcw=mtW/mcols, mrh=mtH/mrows;
+  mk(mt,"abs",{left:0,top:0,width:mtW+"px",height:"2px",background:"var(--ink)"});
+  for(var mc=1;mc<mcols;mc++) line(mt,{left:(mc*mcw)+"px",top:0,width:"2px",height:mtH+"px"});
+  for(var mr=1;mr<mrows;mr++) line(mt,{left:0,top:(mr*mrh)+"px",width:mtW+"px",height:"2px"});
+  var mblocks=[[0,1,2],[2,0,1],[3,2,2],[1,3,1],[4,1,2],[2,4,1]];
+  for(var mb=0;mb<mblocks.length;mb++){
+    var m=mblocks[mb];
+    mk(mt,"abs",{left:(m[0]*mcw+4)+"px",top:((LS?40:52)+m[1]*mrh+4)+"px",width:(mcw-8)+"px",height:(m[2]*mrh-8)+"px",background:"var(--card)",border:"2px solid var(--ink)"});
+  }
+  mk(cacheGroup,"abs",{left:0,top:(mtTop+mtH+40)+"px",width:"100%",textAlign:"center",fontSize:"24px",fontWeight:700,letterSpacing:"2px"},"课表永久缓存");
+  mk(cacheGroup,"abs",{left:0,top:(mtTop+mtH+80)+"px",width:"100%",textAlign:"center",fontSize:"15px",letterSpacing:"2px",color:"var(--gray)"},"登录一次 · 离线可查看");
+
+  var toggle=mk(root,"abs",{left:(LS? (M+pw+60) : (W/2-80))+"px",top:(LS?600:1500)+"px",fontSize:"16px",letterSpacing:"4px",color:"var(--gray)",opacity:0},"LIGHT  ⇄  DARK");
+
+  // support text lines
+  var linesX = LS ? (M+pw+60) : M;
+  var linesTop = LS? 250 : 1560;
+  var lineY = LS? 78 : 62;
+  var sup=[
+    mk(root,"abs",{left:linesX+"px",top:linesTop+"px",fontSize:LS?"30px":"30px",fontWeight:900,letterSpacing:"0px",opacity:0},"扫码登录一次"),
+    mk(root,"abs",{left:linesX+"px",top:(linesTop+lineY)+"px",fontSize:LS?"30px":"30px",fontWeight:900,letterSpacing:"0px",opacity:0},"课表永久缓存"),
+    mk(root,"abs",{left:linesX+"px",top:(linesTop+lineY*2)+"px",fontSize:LS?"30px":"30px",fontWeight:900,letterSpacing:"0px",opacity:0},"深浅色随你")
+  ];
+  // small red indices
+  for(var si=0;si<3;si++){ sup[si].innerHTML='<span style="color:var(--red);font-size:0.62em;letter-spacing:2px;margin-right:12px">0'+(si+1)+'</span>'+sup[si].textContent; }
+
+  return function(t){
+    phone.style.opacity=rev(t,20.02,0.28);
+    // scan line sweeps
+    if(t>=20.6 && t<22.0){
+      var ph2=((t-20.6)%0.62)/0.62;
+      scan.style.opacity=1; scan.style.top=(ph2*qrSize)+"px";
+    } else scan.style.opacity=0;
+    if(t>=22.15){ qrGroup.style.display="none"; cacheGroup.style.display="block"; }
+    else { qrGroup.style.display="block"; cacheGroup.style.display="none"; }
+    toggle.style.opacity=rev(t,22.6,0.3);
+    sup[0].style.opacity=rev(t,20.85,0.3);
+    sup[1].style.opacity=rev(t,22.35,0.3);
+    sup[2].style.opacity=rev(t,23.15,0.3);
+  };
+}
+
+/* =========================================================
+   SHOT 6 — 收尾
+   ========================================================= */
+function build6(){
+  var root=mk(stage,"shot");
+  var size=LS?440:460;
+  var ix=LS?280:(W-size)/2;
+  var iy=LS?280:466;
+  // converge lines
+  var conv=[];
+  conv.push(mk(root,"abs",{left:"0px",top:(iy+size/2)+"px",width:(ix)+"px",height:"2px",background:"var(--line)"}));
+  conv.push(mk(root,"abs",{right:"0px",top:(iy+size/2)+"px",width:(W-ix-size)+"px",height:"2px",background:"var(--line)"}));
+  conv.push(mk(root,"abs",{left:(ix+size/2)+"px",top:"0px",width:"2px",height:(iy)+"px",background:"var(--line)"}));
+  conv.push(mk(root,"abs",{left:(ix+size/2)+"px",bottom:"0px",width:"2px",height:(H-iy-size)+"px",background:"var(--line)"}));
+
+  var icon=mk(root,"abs",{left:ix+"px",top:iy+"px",width:size+"px",height:size+"px",
+    background:"#0B0B0B",opacity:0,transformOrigin:"50% 50%"});
+  var dw=mk(icon,"abs",{left:0,top:0,width:"100%",height:"100%",display:"flex",alignItems:"center",
+    justifyContent:"center",color:"#F2F0EA",fontSize:(LS?"200px":"190px"),fontWeight:900,letterSpacing:"-10px",opacity:0},"DW");
+  var redbar=mk(icon,"abs",{left:0,top:(size*0.66)+"px",height:"26px",width:"0px",background:"#E1251B"});
+
+  var txX = LS? (ix+size+90) : 0;
+  var txTop = LS? 340 : 1010;
+  var centerAlign = !LS;
+  var brand=mk(root,"abs",{left:LS?(txX+"px"):0,top:(LS?360:1000)+"px",width:LS?"auto":"100%",textAlign:centerAlign?"center":"left",
+    fontSize:LS?"78px":"64px",fontWeight:900,letterSpacing:"2px",opacity:0},"DeepWork");
+  var sub=mk(root,"abs",{left:LS?(txX+"px"):0,top:(LS?470:1092)+"px",width:LS?"auto":"100%",textAlign:centerAlign?"center":"left",
+    fontSize:LS?"36px":"34px",fontWeight:500,letterSpacing:"1px",opacity:0},"把作业和课表，放进一个 App");
+  var and=mk(root,"abs",{left:LS?(txX+"px"):0,top:(LS?540:1156)+"px",width:LS?"auto":"100%",textAlign:centerAlign?"center":"left",
+    fontSize:LS?"24px":"24px",fontWeight:700,letterSpacing:"5px",color:"var(--red)",opacity:0},"ANDROID 现已可用");
+
+  return function(t){
+    var g=outExpo(ip(t,25.02,25.50));
+    icon.style.opacity=g; icon.style.transform="scale("+(0.0+1.0*g)+")";
+    // converge lines collapse inward then vanish
+    var cp=ip(t,25.0,25.6);
+    var sh=Math.min(1,cp*1.3);
+    conv[0].style.transform="translateX("+(sh*ix*0.9)+"px)";
+    conv[1].style.transform="translateX("+(-sh*(W-ix-size)*0.9)+"px)";
+    conv[2].style.transform="translateY("+(sh*iy*0.9)+"px)";
+    conv[3].style.transform="translateY("+(-sh*(H-iy-size)*0.9)+"px)";
+    for(var i=0;i<4;i++) conv[i].style.opacity=(1-cp);
+    var dp=rev(t,25.42,0.34);
+    dw.style.opacity=dp; dw.style.transform="translateY("+(30*(1-dp))+"px)";
+    brand.style.opacity=rev(t,26.55,0.3);
+    sub.style.opacity=rev(t,26.95,0.3);
+    and.style.opacity=rev(t,27.35,0.3);
+    var rb=outExpo(ip(t,28.9,29.1));
+    redbar.style.width=(rb*size)+"px";
+  };
+}
+
+/* ---------- assemble ---------- */
+var shots=[
+  {el:null, upd:null},{el:null,upd:null},{el:null,upd:null},
+  {el:null,upd:null},{el:null,upd:null},{el:null,upd:null}
+];
+var builders=[build1,build2,build3,build4,build5,build6];
+var shotEls=[];
+for(var i=0;i<builders.length;i++){
+  // each builder appends a .shot as last child; capture it
+  var before=stage.children.length;
+  var upd=builders[i]();
+  var el=stage.children[stage.children.length-1];
+  shots[i]={el:el,upd:upd};
+}
+
+/* ---------- HUD ---------- */
+var hud=document.createElement("div"); hud.id="hud"; stage.appendChild(hud);
+var DL_URL="https://wwbbq.lanzoue.com/ihDLW4hkhi7e";
+var DL_PASS="hsed";
+var topHairY = LS?86:150;
+var botHairY = H-(LS?70:150);
+var labTop = LS?44:96;
+mk(hud,"hair abs",{left:M+"px",top:topHairY+"px",width:(W-2*M)+"px",height:"2px"});
+mk(hud,"hair abs",{left:M+"px",top:botHairY+"px",width:(W-2*M)+"px",height:"2px"});
+mk(hud,"abs",{left:M+"px",top:(labTop)+"px",width:"14px",height:"14px",background:"var(--red)"});
+mk(hud,"abs",{left:(M+26)+"px",top:(labTop-4)+"px",fontSize:"18px",fontWeight:700,letterSpacing:"5px"},"DEEPWORK");
+var secEl=mk(hud,"abs",{right:M+"px",top:(labTop-2)+"px",fontSize:"16px",letterSpacing:"4px",color:"var(--gray)"},"01 / 06");
+mk(hud,"abs",{left:M+"px",top:(botHairY+16)+"px",fontSize:"13px",letterSpacing:"3px",color:"var(--gray)"},"作业看板 — DEEPWORK");
+var footDl=document.createElement("a");
+footDl.href=DL_URL; footDl.target="_blank"; footDl.rel="noopener noreferrer";
+footDl.textContent="下载 APK  ↗";
+footDl.style.position="absolute"; footDl.style.right=M+"px"; footDl.style.top=(botHairY+16)+"px";
+footDl.style.fontSize="13px"; footDl.style.letterSpacing="3px"; footDl.style.color="var(--red)";
+footDl.style.textDecoration="none"; footDl.style.pointerEvents="auto"; footDl.style.zIndex="81";
+hud.appendChild(footDl);
+
+/* ---------- download CTA (end of demo) ---------- */
+var dl=document.createElement("a");
+dl.id="dl"; dl.href=DL_URL; dl.target="_blank"; dl.rel="noopener noreferrer";
+dl.style.position="absolute"; dl.style.zIndex="80"; dl.style.display="block";
+dl.style.textDecoration="none"; dl.style.opacity="0"; dl.style.pointerEvents="none";
+dl.style.transition="opacity .25s linear";
+if(LS){ dl.style.left="810px"; dl.style.top="620px"; dl.style.width="560px"; }
+else { dl.style.left=((W-620)/2)+"px"; dl.style.top="1296px"; dl.style.width="620px"; }
+var dlBtn=document.createElement("div");
+dlBtn.textContent="↓  下载 APK  /  DOWNLOAD";
+dlBtn.style.background="var(--red)"; dlBtn.style.color="#fff"; dlBtn.style.fontWeight="900";
+dlBtn.style.fontSize=(LS?"26px":"28px"); dlBtn.style.letterSpacing="2px";
+dlBtn.style.padding="18px 24px"; dlBtn.style.textAlign="center"; dlBtn.style.border="2px solid var(--red)";
+var dlSub=document.createElement("div");
+dlSub.textContent="提取密码  "+DL_PASS+"   ·   点击前往下载页";
+dlSub.style.fontSize="15px"; dlSub.style.letterSpacing="2px"; dlSub.style.color="var(--gray)";
+dlSub.style.textAlign="center"; dlSub.style.marginTop="10px";
+dl.appendChild(dlBtn); dl.appendChild(dlSub); stage.appendChild(dl);
+
+/* ---------- render ---------- */
+function render(t){
+  if(t<0) t=0; if(t>DUR) t=DUR-0.0001;
+  var idx=Math.floor(t/5); if(idx>5) idx=5;
+  for(var i=0;i<shots.length;i++){
+    var on=(i===idx);
+    if(on){ shots[i].el.classList.add("on"); } else { shots[i].el.classList.remove("on"); }
+  }
+  shots[idx].upd(t);
+  // theme window
+  if(t>=22.55 && t<25.0) stage.classList.add("dark"); else stage.classList.remove("dark");
+  secEl.textContent="0"+(idx+1)+" / 06";
+  var showDl=(t>=29.15);
+  dl.style.opacity=showDl?"1":"0";
+  dl.style.pointerEvents=showDl?"auto":"none";
+}
+
+/* ---------- playback / still ---------- */
+function fit(){
+  if(still){ stage.style.transform="scale(1)"; stage.style.transformOrigin="center center"; return; }
+  var s=Math.min(window.innerWidth/W, window.innerHeight/H);
+  stage.style.transform="scale("+s+")"; stage.style.transformOrigin="center center";
+}
+window.addEventListener("resize", fit);
+
+if(still){
+  var tv=parseFloat(params.get("t")||"0");
+  render(tv); fit();
+} else {
+  fit();
+  var paused=false, t0=performance.now()/1000, offset=parseFloat(params.get("t0")||"0");
+  var clock=offset;
+  function loop(){
+    if(!paused){ clock=Math.min(performance.now()/1000 - t0 + offset, DUR-0.001); }
+    render(clock);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  window.addEventListener("keydown",function(e){
+    if(e.code==="Space"){ e.preventDefault(); paused=!paused; }
+    if(e.code==="ArrowRight"){ offset=(clock+1)%DUR; t0=performance.now()/1000; }
+    if(e.code==="ArrowLeft"){ offset=(clock-1+DUR)%DUR; t0=performance.now()/1000; }
+  });
+  // expose for automation
+  window.__setTime=function(v){ paused=true; clock=v; render(v); };
+}
+window.__render=render;
+})();
+</script>
+</body>
+</html>

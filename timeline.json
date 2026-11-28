@@ -1,0 +1,895 @@
+{
+  "meta": {
+    "project": "DeepWork / 作业看板 — 30s Promo",
+    "version": "1.0",
+    "fps": 30,
+    "durationSec": 30,
+    "totalFrames": 900,
+    "bpm": 120,
+    "beatsPerSecond": 2,
+    "cutPointsSec": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "aspectPrimary": "9:16",
+    "aspectSecondary": "16:9"
+  },
+  "formats": {
+    "vertical": {
+      "width": 1080,
+      "height": 1920,
+      "margin": 96,
+      "titleSize": 210,
+      "metricSize": 150
+    },
+    "horizontal": {
+      "width": 1920,
+      "height": 1080,
+      "margin": 140,
+      "titleSize": 250,
+      "metricSize": 118
+    }
+  },
+  "palette": {
+    "light": {
+      "paper": "#F2F0EA",
+      "ink": "#0B0B0B",
+      "red": "#E1251B",
+      "gray": "#6F6C65",
+      "line": "rgba(11,11,11,0.25)",
+      "card": "#FFFFFF",
+      "tint": "rgba(11,11,11,0.05)"
+    },
+    "dark": {
+      "paper": "#0D0D0D",
+      "ink": "#F2F0EA",
+      "red": "#E1251B",
+      "gray": "#8B867B",
+      "line": "rgba(242,240,234,0.28)",
+      "card": "#161616",
+      "tint": "rgba(242,240,234,0.07)"
+    }
+  },
+  "type": {
+    "fontFamily": [
+      "Helvetica Neue",
+      "Inter",
+      "PingFang SC",
+      "Microsoft YaHei",
+      "Arial",
+      "sans-serif"
+    ],
+    "display": {
+      "weight": 900,
+      "letterSpacing": "-2px to -10px"
+    },
+    "label": {
+      "weight": 400,
+      "letterSpacing": "1px to 3px"
+    },
+    "numerals": {
+      "variantNumeric": "tabular-nums"
+    }
+  },
+  "easing": {
+    "EASE_OUT_EXPO": "cubic-bezier(0.16, 1, 0.30, 1)",
+    "EASE_OUT_CUBIC": "cubic-bezier(0.33, 1, 0.68, 1)",
+    "LINEAR": "linear"
+  },
+  "grid": {
+    "columns": 12,
+    "baseline": 60
+  },
+  "shots": [
+    {
+      "id": 1,
+      "name": "Cold Open",
+      "start": 0,
+      "end": 5,
+      "bg": "paper",
+      "events": [
+        {
+          "id": "grid",
+          "t": 0.05,
+          "dur": 0.9,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "scale": 0.18,
+            "opacity": 0
+          },
+          "to": {
+            "scale": 1,
+            "opacity": 1
+          },
+          "note": "hairline grid expands from center"
+        },
+        {
+          "id": "rule",
+          "t": 0.9,
+          "dur": 0.8,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "width": 0
+          },
+          "to": {
+            "width": 888
+          },
+          "style": {
+            "height": 16,
+            "color": "ink"
+          },
+          "note": "heavy black rule wipes left→right"
+        },
+        {
+          "id": "deepworkLetters",
+          "t": 2,
+          "dur": 0.24,
+          "stagger": 0.11,
+          "count": 8,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "translateY": -36,
+            "opacity": 0
+          },
+          "to": {
+            "translateY": 0,
+            "opacity": 1
+          },
+          "style": {
+            "fontSize": 34,
+            "color": "red",
+            "letterSpacing": 12
+          }
+        },
+        {
+          "id": "title",
+          "t": 2.6,
+          "dur": 0.35,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "translateY": 90,
+            "opacity": 0
+          },
+          "to": {
+            "translateY": 0,
+            "opacity": 1
+          },
+          "text": "作业看板",
+          "style": {
+            "fontSize": 210,
+            "weight": 900,
+            "letterSpacing": -10,
+            "color": "ink"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "The Pain",
+      "start": 5,
+      "end": 10,
+      "bg": "paper",
+      "events": [
+        {
+          "id": "copy1",
+          "t": 5.08,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "x": -40,
+            "opacity": 0
+          },
+          "to": {
+            "x": 0,
+            "opacity": 1
+          },
+          "text": "作业散落在三个 App 里？",
+          "style": {
+            "fontSize": 54,
+            "weight": 900
+          }
+        },
+        {
+          "id": "copy2",
+          "t": 5.42,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "x": -40,
+            "opacity": 0
+          },
+          "to": {
+            "x": 0,
+            "opacity": 1
+          },
+          "text": "截止时间总在错过",
+          "style": {
+            "fontSize": 54,
+            "weight": 900
+          }
+        },
+        {
+          "id": "cards",
+          "t": 5.05,
+          "dur": 0.3,
+          "stagger": 0.1,
+          "count": 11,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "y": -60,
+            "opacity": 0
+          },
+          "to": {
+            "y": 0,
+            "opacity": 1
+          },
+          "jitter": {
+            "amp": 2,
+            "rot": 0.7
+          },
+          "style": {
+            "w": 232,
+            "h": 150,
+            "card": "card",
+            "border": "2px ink"
+          }
+        },
+        {
+          "id": "countdowns",
+          "t": 5.05,
+          "dur": 5,
+          "ease": "LINEAR",
+          "rateHz": 13,
+          "style": {
+            "fontSize": 34,
+            "color": "red",
+            "variantNumeric": "tabular-nums"
+          }
+        },
+        {
+          "id": "sweepBar",
+          "t": 7.6,
+          "dur": 0.6,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "top": 470
+          },
+          "to": {
+            "top": 1830
+          },
+          "style": {
+            "height": 26,
+            "color": "ink"
+          },
+          "onPassHide": [
+            "cards"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "The Board",
+      "start": 10,
+      "end": 15,
+      "bg": "paper",
+      "events": [
+        {
+          "id": "panel",
+          "t": 10.02,
+          "dur": 0.43,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "scale": 0.84,
+            "opacity": 0
+          },
+          "to": {
+            "scale": 1,
+            "opacity": 1
+          },
+          "style": {
+            "w": 888,
+            "h": 1060,
+            "card": "card",
+            "border": "2px ink"
+          }
+        },
+        {
+          "id": "metric04",
+          "t": 10.55,
+          "dur": 0.5,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "value": 0
+          },
+          "to": {
+            "value": 4
+          },
+          "land": 11.05,
+          "style": {
+            "fontSize": 150,
+            "color": "red"
+          }
+        },
+        {
+          "id": "metric02",
+          "t": 11,
+          "dur": 0.5,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "value": 0
+          },
+          "to": {
+            "value": 2
+          },
+          "land": 11.5,
+          "style": {
+            "fontSize": 150,
+            "color": "ink"
+          }
+        },
+        {
+          "id": "metric00",
+          "t": 11.45,
+          "dur": 0.5,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "value": 0
+          },
+          "to": {
+            "value": 0
+          },
+          "land": 11.95,
+          "style": {
+            "fontSize": 150,
+            "color": "ink"
+          }
+        },
+        {
+          "id": "metric05",
+          "t": 11.9,
+          "dur": 0.5,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "value": 0
+          },
+          "to": {
+            "value": 5
+          },
+          "land": 12.4,
+          "style": {
+            "fontSize": 150,
+            "color": "ink"
+          }
+        },
+        {
+          "id": "redBarFlash",
+          "t": 11.05,
+          "dur": 0.18,
+          "repeatAt": [
+            11.05,
+            11.5,
+            11.95,
+            12.4
+          ],
+          "ease": "LINEAR",
+          "from": {
+            "scaleY": 0
+          },
+          "to": {
+            "scaleY": 1
+          },
+          "peakReturn": true,
+          "style": {
+            "w": 9,
+            "h": 132,
+            "color": "red"
+          }
+        },
+        {
+          "id": "tags",
+          "t": 13.05,
+          "dur": 0.34,
+          "stagger": 0.14,
+          "count": 5,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "x": 70,
+            "opacity": 0
+          },
+          "to": {
+            "x": 0,
+            "opacity": 1
+          },
+          "style": {
+            "fontSize": 20,
+            "border": "2px ink"
+          }
+        }
+      ],
+      "copy": {
+        "labels": [
+          "进行中",
+          "待提交",
+          "今日截止",
+          "近 14 天已截止"
+        ],
+        "tags": [
+          "全部课程",
+          "高等数学",
+          "大学英语",
+          "线性代数",
+          "大学物理"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "name": "Timetable",
+      "start": 15,
+      "end": 20,
+      "bg": "paper",
+      "events": [
+        {
+          "id": "panel",
+          "t": 15.02,
+          "dur": 0.22,
+          "ease": "LINEAR",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          }
+        },
+        {
+          "id": "headerBand",
+          "t": 15.1,
+          "dur": 0.45,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "y": -92
+          },
+          "to": {
+            "y": 0
+          },
+          "style": {
+            "h": 92,
+            "color": "ink"
+          }
+        },
+        {
+          "id": "columnsTint",
+          "t": 15.5,
+          "dur": 0.26,
+          "stagger": 0.08,
+          "count": 7,
+          "ease": "LINEAR",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "style": {
+            "color": "tint"
+          }
+        },
+        {
+          "id": "dates",
+          "t": 16,
+          "dur": 0.2,
+          "count": 7,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          }
+        },
+        {
+          "id": "courseBlocks",
+          "t": 16.35,
+          "dur": 0.3,
+          "stagger": 0.12,
+          "count": 9,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "scale": 0.82,
+            "opacity": 0
+          },
+          "to": {
+            "scale": 1,
+            "opacity": 1
+          },
+          "style": {
+            "card": "card",
+            "leftBar": "6px red"
+          }
+        },
+        {
+          "id": "flashBlock",
+          "t": 18,
+          "dur": 2,
+          "ease": "1Hz",
+          "onSec": 0.42,
+          "offSec": 0.58,
+          "from": {
+            "bg": "card",
+            "text": "ink"
+          },
+          "to": {
+            "bg": "red",
+            "text": "#fff"
+          }
+        },
+        {
+          "id": "nextBadge",
+          "t": 18,
+          "dur": 0.25,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "● 下一节课",
+          "style": {
+            "bg": "red",
+            "color": "#fff"
+          }
+        }
+      ],
+      "copy": {
+        "days": [
+          "一",
+          "二",
+          "三",
+          "四",
+          "五",
+          "六",
+          "日"
+        ],
+        "dates": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "weekLabel": "‹ 第 12 周 ›",
+        "heading": "自动定位本周"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Login & Cache",
+      "start": 20,
+      "end": 25,
+      "bg": "paper→dark",
+      "events": [
+        {
+          "id": "phone",
+          "t": 20.02,
+          "dur": 0.28,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "style": {
+            "w": 600,
+            "h": 1060,
+            "border": "3px ink"
+          }
+        },
+        {
+          "id": "qr",
+          "t": 20.3,
+          "dur": 0.25,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "style": {
+            "size": 280,
+            "brackets": "4 red L"
+          }
+        },
+        {
+          "id": "scanLine",
+          "t": 20.6,
+          "dur": 1.4,
+          "ease": "LINEAR",
+          "from": {
+            "top": 0
+          },
+          "to": {
+            "top": 280
+          },
+          "loopPasses": 2,
+          "style": {
+            "h": 4,
+            "color": "red"
+          }
+        },
+        {
+          "id": "qrToCache",
+          "t": 22.15,
+          "dur": 0.3,
+          "ease": "LINEAR",
+          "crossfade": [
+            "qr",
+            "miniTimetable"
+          ]
+        },
+        {
+          "id": "darkSwitch",
+          "t": 22.55,
+          "dur": 0.4,
+          "ease": "LINEAR",
+          "from": {
+            "theme": "light"
+          },
+          "to": {
+            "theme": "dark"
+          }
+        },
+        {
+          "id": "support1",
+          "t": 20.85,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "扫码登录一次"
+        },
+        {
+          "id": "support2",
+          "t": 22.35,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "课表永久缓存"
+        },
+        {
+          "id": "support3",
+          "t": 23.15,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "深浅色随你"
+        }
+      ],
+      "copy": {
+        "header": "学习平台 · 扫码",
+        "qr": "扫码登录学习平台",
+        "qrSub": "登录后自动同步作业数据",
+        "cache": "课表永久缓存",
+        "cacheSub": "登录一次 · 离线可查看"
+      }
+    },
+    {
+      "id": 6,
+      "name": "End Card",
+      "start": 25,
+      "end": 30,
+      "bg": "paper",
+      "events": [
+        {
+          "id": "convergeLines",
+          "t": 25,
+          "dur": 0.6,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "offset": 0,
+            "opacity": 1
+          },
+          "to": {
+            "offset": "inward",
+            "opacity": 0
+          }
+        },
+        {
+          "id": "icon",
+          "t": 25.02,
+          "dur": 0.48,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "scale": 0,
+            "opacity": 0
+          },
+          "to": {
+            "scale": 1,
+            "opacity": 1
+          },
+          "style": {
+            "size": 460,
+            "color": "#0B0B0B"
+          }
+        },
+        {
+          "id": "dw",
+          "t": 25.42,
+          "dur": 0.34,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "y": 30,
+            "opacity": 0
+          },
+          "to": {
+            "y": 0,
+            "opacity": 1
+          },
+          "text": "DW",
+          "style": {
+            "fontSize": 190,
+            "weight": 900,
+            "color": "#F2F0EA"
+          }
+        },
+        {
+          "id": "brand",
+          "t": 26.55,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "DeepWork",
+          "style": {
+            "fontSize": 64,
+            "weight": 900
+          }
+        },
+        {
+          "id": "sub",
+          "t": 26.95,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "把作业和课表，放进一个 App",
+          "style": {
+            "fontSize": 34,
+            "weight": 500
+          }
+        },
+        {
+          "id": "android",
+          "t": 27.35,
+          "dur": 0.3,
+          "ease": "EASE_OUT_CUBIC",
+          "from": {
+            "opacity": 0
+          },
+          "to": {
+            "opacity": 1
+          },
+          "text": "ANDROID 现已可用",
+          "style": {
+            "fontSize": 24,
+            "weight": 700,
+            "color": "red"
+          }
+        },
+        {
+          "id": "redBar",
+          "t": 28.9,
+          "dur": 0.2,
+          "ease": "EASE_OUT_EXPO",
+          "from": {
+            "width": 0
+          },
+          "to": {
+            "width": 460
+          },
+          "style": {
+            "h": 26,
+            "color": "red"
+          }
+        },
+        {
+          "id": "freeze",
+          "t": 29.1,
+          "dur": 0.9,
+          "ease": "LINEAR",
+          "note": "complete static hold to 30.0s"
+        }
+      ]
+    }
+  ],
+  "audio": {
+    "noMusic": true,
+    "cues": [
+      {
+        "t": 0,
+        "sfx": "paper unfold @ 0–0.9s"
+      },
+      {
+        "t": 2.8,
+        "sfx": "low boom (title lands)"
+      },
+      {
+        "t": 5.1,
+        "sfx": "paper riffling (cards)"
+      },
+      {
+        "t": 5.1,
+        "sfx": "fast typing (countdown) 5–7.6s"
+      },
+      {
+        "t": 7.6,
+        "sfx": "horizontal whoosh (sweep)"
+      },
+      {
+        "t": 11,
+        "sfx": "mechanical counter + 4 landing clicks (11.05/11.5/11.95/12.4)"
+      },
+      {
+        "t": 13.1,
+        "sfx": "tags whoosh"
+      },
+      {
+        "t": 15.1,
+        "sfx": "grid snap (header drop)"
+      },
+      {
+        "t": 18,
+        "sfx": "heartbeat pulse 1/s 18–20s"
+      },
+      {
+        "t": 21,
+        "sfx": "scan beep"
+      },
+      {
+        "t": 22.6,
+        "sfx": "switch click (light→dark)"
+      },
+      {
+        "t": 25,
+        "sfx": "heavy boom (icon forms)"
+      },
+      {
+        "t": 29,
+        "sfx": "sharp tick (red bar) + silence to 30s"
+      }
+    ]
+  }
+}
