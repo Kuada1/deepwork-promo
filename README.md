@@ -1,3 +1,7 @@
+## 在线演示（GitHub Pages）
+
+https://kuada1.github.io/deepwork-promo/  —  片尾点击「↓ 下载 APK / DOWNLOAD」按钮前往下载页（提取密码见按钮下方）。
+
 # DeepWork（作业看板）· 30s 宣传动画 — 交付包
 
 一套「瑞士国际主义 + 动效」的 30 秒竖屏宣传片：完整分镜脚本、AI 视频提示词、可运行 HTML+CSS 动效原型、机器可读时间轴，以及用它们直接烘焙出的 MP4。
